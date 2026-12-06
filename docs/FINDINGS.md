@@ -94,7 +94,7 @@ The second monitor's failure has not been investigated.
 ## 5. End-to-end result
 
 With Fn Layer v0.1.0 running, every mapped combination worked on the test setup, including repeated runs
-and Shift+brightness for the laptop panel. This was manual testing by the author, not an automated suite.
+and Shift+brightness for the laptop panel. This was Akshit's manual testing, not an automated suite.
 
 ## Reproducing
 

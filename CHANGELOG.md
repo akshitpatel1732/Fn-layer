@@ -6,6 +6,10 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Documentation: added a first-person "Why I built this" section, named the project's roles
+  (Akshit and Claude) explicitly, and reworded comparisons with other tools to describe trade-offs.
+
 ## [0.1.0] - 2026-12-06
 
 First working version, tested on one setup (see [docs/FINDINGS.md](docs/FINDINGS.md)).
