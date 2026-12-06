@@ -8,6 +8,25 @@ F-row becomes volume, media and brightness keys, the way the Fn layer works on a
 > **Status:** v0.1.0, early. Written for and tested on a single setup (see [Tested on](#tested-on)).
 > Expect rough edges; see the [roadmap](docs/ROADMAP.md).
 
+## Why I built this
+
+I'm an IT person, and I like a problem more than I like a shortcut. This one was mine. I use an Apple
+keyboard on a Windows PC: I've spent most of my life on laptops, and I'm used to low-profile chiclet keys.
+I own a Razer Huntsman Mini and a Logitech G613 as well, and I still reach for this one.
+
+The catch is that its Fn key does nothing on Windows. The keys are there and the function is there, but
+it is locked behind an incompatibility, and I don't like leaving things that way.
+
+Ready-made fixes exist. I wanted a different set of trade-offs: no driver, nothing heavy running in the
+background (my laptop is over six years old and I care about its startup time), and code small enough
+to read end to end. I was probably the only person this bothered, and I fixed it anyway.
+
+I take the parts of the work I'm best at: finding the problem, working out what is really going on,
+setting the constraints, testing on real hardware, and deciding what ships. Claude takes the part I'd
+rather not specialise in, which is writing the code. The git history shows that split on purpose.
+
+*Akshit*
+
 ## The problem
 
 Plug an Apple keyboard into a Windows PC and the top row stops being useful:
@@ -17,8 +36,9 @@ Plug an Apple keyboard into a Windows PC and the top row stops being useful:
 - **Brightness has no key code in Windows.** Laptops handle their brightness keys in firmware, so
   there is no signal to copy, and tools that only remap keys (PowerToys, registry scancode maps)
   cannot offer it.
-- **The existing fixes are heavy or aging:** an extracted Boot Camp kernel driver, a paid subscription
-  utility, or scripting tools. See [docs/RATIONALE.md](docs/RATIONALE.md) for the full comparison.
+- **Existing fixes make different trade-offs:** a kernel driver extracted from Boot Camp, a paid
+  subscription utility, or general-purpose scripting tools. They are good at what they do; they just were
+  not the trade-offs this project wanted. See [docs/RATIONALE.md](docs/RATIONALE.md) for the comparison.
 
 Fn Layer takes a different route: promote a key Windows *can* see to act as Fn, and translate the
 combinations in a small user-mode program using only documented Windows APIs.
@@ -90,18 +110,18 @@ Other Apple keyboards, Windows 11 and other monitors are untested. Reports are w
 
 ## How this project is made
 
-Fn Layer is a hobby project built by a person and an AI working in different roles, and the history is
-meant to show that.
+Fn Layer is a passion project, built by Akshit together with Claude (Anthropic's AI model). The git
+history is meant to show who did what.
 
-- **The person** sets the goal and constraints, runs everything on real hardware, reports what happens,
-  and decides what to build next.
-- **Claude** (Anthropic's AI model) investigates, writes the code, tools and documentation, and commits
-  them. Those commits are authored by Claude and carry a `Co-Authored-By` trailer naming the model.
+- **Akshit** finds the problem, sets the goals and constraints, decides what is in and out, runs every
+  test on real hardware, and decides what ships.
+- **Claude** investigates options, writes the code, the diagnostic tools and the documentation, and
+  commits them. Those commits are authored as Claude and carry a `Co-Authored-By` trailer naming the model.
 
 The investigation in [docs/FINDINGS.md](docs/FINDINGS.md) worked the same way: Claude wrote the diagnostic
-tools, the person ran them on their own machines and sent back the logs. Claude cannot run Windows, so
-changes are checked by the CI build and by the maintainer's manual testing. Treat the code like any other
-code you did not write: it is short, so read it before you run it.
+tools, Akshit ran them on his own machines and sent back the logs, and the design followed from what they
+showed. Claude cannot run Windows, so changes are checked by the CI build and by Akshit's testing on real
+hardware. Treat the code like any other code you did not write: it is short, so read it before you run it.
 
 ## Diagnostic tools
 

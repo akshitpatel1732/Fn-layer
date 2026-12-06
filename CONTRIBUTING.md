@@ -51,5 +51,5 @@ Short imperative subject line ("Add start-with-Windows toggle"), a body when the
 Update [CHANGELOG.md](CHANGELOG.md) under **Unreleased** for anything user-visible.
 
 Authorship is recorded honestly: commits written by Claude are authored as Claude and end with a
-`Co-Authored-By` trailer naming the model; commits written by a person are authored by that person.
+`Co-Authored-By` trailer naming the model; commits written by a human contributor are authored by that person.
 See [How this project is made](README.md#how-this-project-is-made).

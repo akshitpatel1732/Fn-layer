@@ -12,6 +12,8 @@ dependency or administrator rights is out of scope (see [RATIONALE](RATIONALE.md
 
 ## Next iteration (v0.2) - make it comfortable to live with
 
+- [ ] **Measure and publish the footprint** (memory, idle CPU, startup impact), so the "light" claim has
+      numbers behind it, ideally compared with the alternatives in the rationale.
 - [ ] **Settings file** next to the exe for the Fn key, key map, brightness step and tap time, so changes
       do not need a rebuild.
 - [ ] **Start with Windows** toggle in the tray menu.
