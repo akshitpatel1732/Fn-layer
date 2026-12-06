@@ -14,7 +14,13 @@ All notable changes to this project are recorded here. The format follows
   app built the same way, and hook latency with `-Bench`.
 - `docs/FOOTPRINT.md`: how the footprint is measured and the policy for publishing numbers.
 
+- `tools/DisplayProbe.ps1`: read-only; lists every candidate numbering of the attached displays (display-config
+  order, EnumDisplayMonitors order, left-to-right, adapter order, WMI order) so they can be compared with the
+  numbers Windows' Identify shows. First step towards per-display brightness.
+
 ### Changed
+- `--bench` now reports each kind of event separately (typing, our injected keys, the Fn key, volume, volume
+  auto-repeat, media and mute, brightness), with the first event of each kind listed on its own.
 - Documentation: added a first-person "Why I built this" section, named the project's roles
   (Akshit and Claude) explicitly, and reworded comparisons with other tools to describe trade-offs.
 
