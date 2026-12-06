@@ -1,5 +1,7 @@
 # Fn Layer
 
+[![build](https://github.com/akshitpatel1732/Fn-layer/actions/workflows/build.yml/badge.svg)](https://github.com/akshitpatel1732/Fn-layer/actions/workflows/build.yml)
+
 A small, driver-free "Fn key" for Apple keyboards on Windows. Hold a spare key (F19 by default) and the
 F-row becomes volume, media and brightness keys, the way the Fn layer works on a laptop or a Mac.
 
