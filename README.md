@@ -131,6 +131,7 @@ They live in [`tools/`](tools/) and run in Windows PowerShell (`powershell.exe`,
 |------|-----------------|
 | `FnLogger.ps1` | What does Windows actually receive from each keyboard? Logs raw and application-level key events per device. **It records everything you type while running; do not enter passwords.** |
 | `BrightnessProbe.ps1` | Which displays accept software brightness control, via WMI (laptop panel) and DDC/CI (external)? Read-only by default; `-Test` nudges brightness by 10 for two seconds and restores it. |
+| `DisplayProbe.ps1` | How does Windows number my displays? Read-only. Prints each display with every candidate number (display-config order, left-to-right, adapter order and more) to compare with the numbers shown by Settings > Display > Identify. |
 | `Measure-Footprint.ps1` | What does Fn Layer cost to run? Memory, handles, idle CPU and startup work, compared with an empty tray app built the same way. With `-Bench` it also reports how long the keyboard hook holds each key event (durations only; no keys are recorded). See [docs/FOOTPRINT.md](docs/FOOTPRINT.md). |
 
 ## Documentation

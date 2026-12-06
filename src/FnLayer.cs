@@ -108,8 +108,17 @@ class FnLayerContext : ApplicationContext
 
     // hook timing (only used with --bench; the hook runs on one thread, so no lock is needed)
     const int BenchMax = 200000;
+    const int KindTyping = 0, KindInjected = 1, KindFnKey = 2, KindFnUnmapped = 3, KindRelease = 4,
+              KindVolume = 5, KindVolumeRepeat = 6, KindMedia = 7, KindBrightness = 8, BenchKinds = 9;
+    static readonly string[] KindNames = new string[] {
+        "Typing (passed through)", "Our own injected keys", "Fn key itself (F19)", "Fn held, unmapped key",
+        "Release of a handled key", "Volume (first press)", "Volume (auto-repeat)", "Media and mute", "Brightness" };
     readonly bool benchOn;
     readonly long[] benchTicks;
+    readonly byte[] benchKinds;
+    readonly long[] benchFirst = new long[BenchKinds];      // the very first event of each kind (includes one-time start-up cost)
+    readonly bool[] benchHaveFirst = new bool[BenchKinds];
+    int benchKind;                                          // what the event being handled turned out to be
     int benchCount;
     int benchDropped;
     readonly string benchPath = Path.Combine(Path.GetTempPath(), "FnLayer-bench.txt");
@@ -118,7 +127,7 @@ class FnLayerContext : ApplicationContext
     {
         logging = log;
         benchOn = bench;
-        if (bench) { benchTicks = new long[BenchMax]; }
+        if (bench) { benchTicks = new long[BenchMax]; benchKinds = new byte[BenchMax]; }
         BuildMap();
 
         hookProc = HookCb;
@@ -187,6 +196,7 @@ class FnLayerContext : ApplicationContext
     IntPtr HookCb(int nCode, IntPtr wParam, IntPtr lParam)
     {
         long t0 = benchOn ? Stopwatch.GetTimestamp() : 0;
+        benchKind = KindTyping;
         bool swallow = false;
         try
         {
@@ -197,49 +207,80 @@ class FnLayerContext : ApplicationContext
                 int msg = wParam.ToInt32();
                 bool injected = (flags & 0x10) != 0;
                 bool up = (msg == 0x101 || msg == 0x105);
+                if (injected) { benchKind = KindInjected; }
                 swallow = !injected && Handle(vk, up);
             }
         }
         catch (Exception ex) { Log("hook error: " + ex.Message); }
         // time only our own work: stop the clock before handing over to the next hook in the chain
-        if (benchOn) { RecordBench(Stopwatch.GetTimestamp() - t0); }
+        if (benchOn) { RecordBench(Stopwatch.GetTimestamp() - t0, benchKind); }
         if (swallow) { return new IntPtr(1); }
         return CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
     }
 
     // ---------------- hook timing (--bench) ----------------
-    void RecordBench(long ticks)
+    void RecordBench(long ticks, int kind)
     {
-        if (benchCount < BenchMax) { benchTicks[benchCount++] = ticks; }
+        if (!benchHaveFirst[kind]) { benchHaveFirst[kind] = true; benchFirst[kind] = ticks; }
+        if (benchCount < BenchMax) { benchKinds[benchCount] = (byte)kind; benchTicks[benchCount++] = ticks; }
         else { benchDropped++; }
+    }
+
+    // Summary line for one set of samples (already sorted).
+    static string Summarise(string name, long[] sorted, int n, bool haveFirst, long first, double usPerTick)
+    {
+        string line = name + ": " + (n + (haveFirst ? 1 : 0)) + " events";
+        if (haveFirst) { line += ", first " + (first * usPerTick).ToString("F1") + " us"; }
+        if (n > 0)
+        {
+            line += ", then median " + (Pct(sorted, 0.50) * usPerTick).ToString("F1")
+                  + " / 95th " + (Pct(sorted, 0.95) * usPerTick).ToString("F1")
+                  + " / 99th " + (Pct(sorted, 0.99) * usPerTick).ToString("F1")
+                  + " / slowest " + (sorted[n - 1] * usPerTick).ToString("F1") + " us";
+        }
+        return line;
     }
 
     void WriteBench()
     {
         try
         {
-            int n = benchCount;
+            int total = benchCount;
             double usPerTick = 1000000.0 / Stopwatch.Frequency;
             Process me = Process.GetCurrentProcess();
             System.Text.StringBuilder sb = new System.Text.StringBuilder();
             sb.AppendLine("Fn Layer hook timing (time spent in our own hook code per key event)");
-            sb.AppendLine("Events: " + n + (benchDropped > 0 ? "  (+" + benchDropped + " not recorded)" : ""));
-            if (n > 0)
+            sb.AppendLine("Events: " + total + (benchDropped > 0 ? "  (+" + benchDropped + " not recorded)" : ""));
+
+            long[] all = new long[total];
+            Array.Copy(benchTicks, all, total);
+            Array.Sort(all);
+            sb.AppendLine(Summarise("All events", all, total, false, 0, usPerTick));
+            sb.AppendLine("");
+            sb.AppendLine("By kind (the first event of each kind is listed separately because it includes one-time start-up cost):");
+
+            for (int k = 0; k < BenchKinds; k++)
             {
-                long[] sorted = new long[n];
-                Array.Copy(benchTicks, sorted, n);
-                Array.Sort(sorted);
-                double sum = 0;
-                for (int i = 0; i < n; i++) { sum += sorted[i]; }
-                sb.AppendLine("Mean (us): " + (sum / n * usPerTick).ToString("F1"));
-                sb.AppendLine("Median (us): " + (Pct(sorted, 0.50) * usPerTick).ToString("F1"));
-                sb.AppendLine("95th percentile (us): " + (Pct(sorted, 0.95) * usPerTick).ToString("F1"));
-                sb.AppendLine("99th percentile (us): " + (Pct(sorted, 0.99) * usPerTick).ToString("F1"));
-                sb.AppendLine("Slowest (us): " + (sorted[n - 1] * usPerTick).ToString("F1"));
-                sb.AppendLine("Note: the slowest event is usually the first one (JIT compile); the median is the number that matters.");
+                // the first event of a kind is stored in benchFirst, so skip its copy in the main list
+                long[] mine = new long[total];
+                int n = 0;
+                bool skippedFirst = false;
+                for (int i = 0; i < total; i++)
+                {
+                    if (benchKinds[i] != k) { continue; }
+                    if (!skippedFirst) { skippedFirst = true; continue; }
+                    mine[n++] = benchTicks[i];
+                }
+                Array.Sort(mine, 0, n);
+                long[] trimmed = new long[n];
+                Array.Copy(mine, trimmed, n);
+                if (!benchHaveFirst[k]) { sb.AppendLine(KindNames[k] + ": none"); continue; }
+                sb.AppendLine(Summarise(KindNames[k], trimmed, n, true, benchFirst[k], usPerTick));
             }
+
+            sb.AppendLine("");
             sb.AppendLine("Peak working set (MB): " + (me.PeakWorkingSet64 / 1048576.0).ToString("F1"));
-            sb.AppendLine("Private memory (MB): " + (me.PrivateMemorySize64 / 1048576.0).ToString("F1"));
+            sb.AppendLine("Private memory (MB, committed): " + (me.PrivateMemorySize64 / 1048576.0).ToString("F1"));
             File.WriteAllText(benchPath, sb.ToString());
         }
         catch (Exception ex) { Log("bench write failed: " + ex.Message); }
@@ -258,6 +299,7 @@ class FnLayerContext : ApplicationContext
     {
         if (vk == FnVk)
         {
+            benchKind = KindFnKey;
             if (!up)
             {
                 if (!fnDown) { fnDown = true; fnUsed = false; fnDownAt = clock.ElapsedMilliseconds; }
@@ -275,12 +317,17 @@ class FnLayerContext : ApplicationContext
             return true;
         }
 
-        if (up) { return swallowUp.Remove(vk); }
+        if (up)
+        {
+            bool handled = swallowUp.Remove(vk);
+            if (handled) { benchKind = KindRelease; }
+            return handled;
+        }
         if (!fnDown) { return false; }
 
         fnUsed = true;
         ActionFn action;
-        if (!map.TryGetValue(vk, out action)) { return false; }
+        if (!map.TryGetValue(vk, out action)) { benchKind = KindFnUnmapped; return false; }
 
         bool repeat = !swallowUp.Add(vk);
         action(repeat);
@@ -302,6 +349,7 @@ class FnLayerContext : ApplicationContext
 
     void Press(int vk, bool autoRepeat, bool allowRepeat)
     {
+        benchKind = (vk == 0xAE || vk == 0xAF) ? (autoRepeat ? KindVolumeRepeat : KindVolume) : KindMedia;
         if (autoRepeat && !allowRepeat) { return; }
         Log("press vk=0x" + vk.ToString("X2"));
         TapKey(vk);
@@ -310,6 +358,7 @@ class FnLayerContext : ApplicationContext
     // ---------------- brightness ----------------
     void Brightness(int delta)
     {
+        benchKind = KindBrightness;
         long now = clock.ElapsedMilliseconds;
         if (now - lastBright < MinStepGapMs) { return; }
         lastBright = now;

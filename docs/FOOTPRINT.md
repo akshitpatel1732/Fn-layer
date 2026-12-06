@@ -60,9 +60,13 @@ Measured 2026-12-07 on the laptop this project was built for: Acer Predator PT31
 23.8 GB RAM, Windows 10 Education 22H2 (build 19045). Exe SHA-256
 `32491B4D8326CFB8107C2E737EF3C63E22E39EA786C489F7F093EE14F4E629AE`, 18 KB.
 
-**Conditions:** a normal working session, not a clean lab. Several windows open across three screens and a
-YouTube tab playing music in the background, hands off the keyboard during the idle test. That is the
-situation the app has to live in, so it is kept as the baseline; the result is a single run.
+**Conditions:** a normal working session, not a clean lab, and a single run of each test.
+- *Idle test:* several windows open across three screens and a YouTube tab playing music in the background,
+  hands off the keyboard.
+- *Hook test:* the same setup, plus Notepad open to type into, and some Fn combinations including holding
+  Fn with volume up and down.
+
+That is the situation the app has to live in, so it is kept as the baseline.
 
 **Idle** (60 s of samples after 15 s to start and settle):
 
@@ -87,9 +91,11 @@ How to read it:
 - The slowest event is 1.1 ms. Windows gives a keyboard hook a timeout measured in hundreds of
   milliseconds (about 300 ms by default, as far as I know), so the margin is large, and 1 ms is far below
   anything a person can feel while typing.
-- The slow tail is probably one-time work (first-run compilation of each code path) and key presses that
-  send other keys, but this single run cannot separate the two. The next version of `--bench` will report
-  ordinary keys and handled Fn actions separately so it can be told for certain.
+- The slow tail is probably one-time work (first-run compilation of each code path) and Fn actions, which
+  send other keys from inside the hook. Holding Fn with volume up and down sends a stream of those through
+  key repeat. This single run could not separate the two, so `--bench` now reports each kind of event on
+  its own (typing, Fn key, volume, media, brightness and so on), with the first event of each kind listed
+  separately. The numbers above are from the earlier all-events version.
 - The bench run ended with a peak working set of 31.4 MB. That is higher than idle because it includes
   actually using brightness (which loads the WMI and monitor libraries) and the bench's own timing buffer.
   The idle test never touches brightness, so real use sits between the two figures.

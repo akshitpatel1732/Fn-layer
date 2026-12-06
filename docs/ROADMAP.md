@@ -36,7 +36,8 @@ in `%APPDATA%\FnLayer`, so there is no folder to create or keep next to the exe.
 - [ ] **Per-display brightness:** hold Fn and a display number (1, 2, 3) while pressing the brightness keys,
       with plain Fn + brightness acting on the primary display. This needs Windows' own "Identify" numbers,
       which are not the same as the `\\.\DISPLAY` names, so a probe comes first to find out how Windows
-      numbers them. Fallbacks: left-to-right position, or numbers the user assigns in settings.
+      numbers them (`tools/DisplayProbe.ps1` collects the candidates). Fallbacks: left-to-right position, or
+      numbers the user assigns in settings.
 - [ ] **Eject as an alternative Fn.** Confirmed to reach Windows (as a raw HID report on the keyboard's
       consumer-control interface), so it needs a second input path via Raw Input.
 - [ ] Brightness on-screen indicator, so brightness feels like volume does.
