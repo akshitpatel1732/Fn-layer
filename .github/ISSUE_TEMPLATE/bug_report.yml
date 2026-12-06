@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work as documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please read [docs/TROUBLESHOOTING.md](https://github.com/akshitpatel1732/Fn-layer/blob/main/docs/TROUBLESHOOTING.md) first.
+        Do not paste a `FnLogger.ps1` log without checking it: it records everything typed while it ran.
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "e.g. Windows 10 22H2, Windows 11 23H2"
+    validations:
+      required: true
+  - type: input
+    id: keyboard
+    attributes:
+      label: Apple keyboard model and USB ID
+      description: The VID_xxxx&PID_xxxx shown in the FnLogger.ps1 output.
+      placeholder: "e.g. wired full-size, 05AC:0220"
+    validations:
+      required: true
+  - type: input
+    id: monitor
+    attributes:
+      label: Monitor and connection (for brightness problems)
+      placeholder: "e.g. Dell C2422HE over DisplayPort"
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you expect, and what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output of BrightnessProbe.ps1 and the --log file (optional)
+      render: text

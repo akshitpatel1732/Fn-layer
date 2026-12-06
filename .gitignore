@@ -1,0 +1,10 @@
+# build output
+bin/
+obj/
+*.exe
+*.pdb
+
+# logs produced by the diagnostic tools
+fnlog.txt
+brightness_probe.txt
+*.log

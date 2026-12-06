@@ -1,0 +1,41 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check PowerShell scripts parse cleanly
+        shell: powershell
+        run: |
+          $failed = $false
+          foreach ($file in Get-ChildItem -Recurse -Filter *.ps1) {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors -and $errors.Count -gt 0) {
+              foreach ($e in $errors) { Write-Host ("{0}:{1}: {2}" -f $file.Name, $e.Extent.StartLineNumber, $e.Message) }
+              $failed = $true
+            }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Build FnLayer.exe with the built-in C# compiler
+        shell: powershell
+        run: ./build/Build-FnLayer.ps1
+
+      - name: Confirm the exe exists
+        shell: powershell
+        run: |
+          if (-not (Test-Path bin/FnLayer.exe)) { Write-Host "bin/FnLayer.exe missing"; exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FnLayer-exe
+          path: bin/FnLayer.exe
