@@ -125,18 +125,20 @@ hardware. Treat the code like any other code you did not write: it is short, so 
 
 ## Diagnostic tools
 
-Both live in [`tools/`](tools/) and run in Windows PowerShell (`powershell.exe`, not `pwsh`):
+They live in [`tools/`](tools/) and run in Windows PowerShell (`powershell.exe`, not `pwsh`):
 
 | Tool | What it answers |
 |------|-----------------|
 | `FnLogger.ps1` | What does Windows actually receive from each keyboard? Logs raw and application-level key events per device. **It records everything you type while running; do not enter passwords.** |
 | `BrightnessProbe.ps1` | Which displays accept software brightness control, via WMI (laptop panel) and DDC/CI (external)? Read-only by default; `-Test` nudges brightness by 10 for two seconds and restores it. |
+| `Measure-Footprint.ps1` | What does Fn Layer cost to run? Memory, handles, idle CPU and startup work, compared with an empty tray app built the same way. With `-Bench` it also reports how long the keyboard hook holds each key event (durations only; no keys are recorded). See [docs/FOOTPRINT.md](docs/FOOTPRINT.md). |
 
 ## Documentation
 
 - [Rationale](docs/RATIONALE.md): why this exists and the alternatives considered
 - [How it works](docs/HOW-IT-WORKS.md): architecture and design decisions
 - [Findings](docs/FINDINGS.md): the investigation and evidence behind the design
+- [Footprint](docs/FOOTPRINT.md): how "lightweight" is measured, and the numbers
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Roadmap](docs/ROADMAP.md) and [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)

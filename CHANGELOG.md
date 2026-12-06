@@ -6,6 +6,14 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `--bench` flag: times how long the keyboard hook holds each key event and writes a summary
+  (median, 95th/99th percentile, slowest, memory) to `%TEMP%\FnLayer-bench.txt` on exit. Durations only; no
+  keys are recorded. No change to behaviour without the flag.
+- `tools/Measure-Footprint.ps1`: measures memory, handles, idle CPU and startup work against an empty tray
+  app built the same way, and hook latency with `-Bench`.
+- `docs/FOOTPRINT.md`: how the footprint is measured and the policy for publishing numbers.
+
 ### Changed
 - Documentation: added a first-person "Why I built this" section, named the project's roles
   (Akshit and Claude) explicitly, and reworded comparisons with other tools to describe trade-offs.
