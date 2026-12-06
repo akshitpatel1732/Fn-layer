@@ -34,8 +34,9 @@ the number to watch as features land.
    budget is set until they exist.
 2. **Set the budget after the baseline,** not before, and write it down here.
 3. **Re-measure every release** and compare against the budget. A release that breaks the budget says why.
-4. **Publish numbers only for released versions,** with the machine, Windows build and exe checksum they
-   came from. Development builds are not quoted.
+4. **Quote numbers only for released versions,** with the machine, Windows build and exe checksum they
+   came from. The one exception is the baseline below, which is recorded (with its checksum) because it is
+   the starting point everything else is compared with. Other development builds are not quoted.
 5. **Features are allowed to cost something.** The settings window, for example, will be created when it is
    opened and released when it is closed, so its cost is paid only when you use it.
 
@@ -53,5 +54,60 @@ for a minute or two, then exit from the tray. Both save a text file to the Deskt
 
 ## Results
 
-No published numbers yet. The first baseline (v0.1.0 plus the `--bench` flag, on the original laptop) goes
-here once it has been measured, followed by the budget it implies.
+### Baseline: v0.1.0 plus the `--bench` flag (pre-release)
+
+Measured 2026-12-07 on the laptop this project was built for: Acer Predator PT315-51, Intel Core i7-9750H,
+23.8 GB RAM, Windows 10 Education 22H2 (build 19045). Exe SHA-256
+`32491B4D8326CFB8107C2E737EF3C63E22E39EA786C489F7F093EE14F4E629AE`, 18 KB.
+
+**Conditions:** a normal working session, not a clean lab. Several windows open across three screens and a
+YouTube tab playing music in the background, hands off the keyboard during the idle test. That is the
+situation the app has to live in, so it is kept as the baseline; the result is a single run.
+
+**Idle** (60 s of samples after 15 s to start and settle):
+
+| | Empty tray app (floor) | Fn Layer | Fn Layer adds |
+|---|---|---|---|
+| Startup CPU time (first 5 s) | 47 ms | 109 ms | +62 ms |
+| Working set (what Task Manager's details view can show) | 17.6 MB | 25.6 MB | +8.0 MB |
+| Private working set (what Task Manager's main view shows) | 3.3 MB | 4.5 MB | +1.2 MB |
+| Handles / threads | 236 / 5 | 252 / 7 | +16 / +2 |
+| Idle CPU (share of one core) | 0 % | 0 % | none measurable |
+
+**Hook latency** (798 key events from normal typing plus some Fn combinations; time inside our own hook code):
+
+| Median | Mean | 95th percentile | 99th percentile | Slowest |
+|---|---|---|---|---|
+| 0.4 us | 15.3 us | 8.0 us | 574 us | 1.1 ms |
+
+How to read it:
+
+- The median key costs well under a microsecond. The mean is pulled up by a few slow events, which is why
+  the median and percentiles are reported instead.
+- The slowest event is 1.1 ms. Windows gives a keyboard hook a timeout measured in hundreds of
+  milliseconds (about 300 ms by default, as far as I know), so the margin is large, and 1 ms is far below
+  anything a person can feel while typing.
+- The slow tail is probably one-time work (first-run compilation of each code path) and key presses that
+  send other keys, but this single run cannot separate the two. The next version of `--bench` will report
+  ordinary keys and handled Fn actions separately so it can be told for certain.
+- The bench run ended with a peak working set of 31.4 MB. That is higher than idle because it includes
+  actually using brightness (which loads the WMI and monitor libraries) and the bench's own timing buffer.
+  The idle test never touches brightness, so real use sits between the two figures.
+- "Private memory" in the bench file is committed memory, a different measure from private working set.
+  Do not compare them.
+
+### Proposed budget for v0.2 (for Akshit to confirm or change)
+
+Chosen with room for the settings file, self-install check and tray menu, but not for waste. A release that
+exceeds a line says why in its notes.
+
+| Measure | Baseline | Budget |
+|---|---|---|
+| Hook latency, median | 0.4 us | 5 us or less |
+| Hook latency, 99th percentile / slowest | 574 us / 1.1 ms | 1 ms / 5 ms or less |
+| Idle CPU | 0 % | no measurable use |
+| Startup CPU time (this is what start-with-Windows adds at boot) | 109 ms | 200 ms or less |
+| Private working set, tray only | 4.5 MB | 8 MB or less |
+| Working set, tray only | 25.6 MB | 30 MB or less |
+| Start-up launch path | n/a | does no install work: only checks that it is already installed |
+| Settings window | not built yet | budget set when it exists; must be released when closed |
