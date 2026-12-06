@@ -14,6 +14,7 @@
 //
 // Build with Build-FnLayer.ps1 (uses the C# compiler that ships with Windows).
 // Run with "--log" to write a debug log to %TEMP%\FnLayer.log.
+// Run with "--bench" to time the keyboard hook; a summary is written to %TEMP%\FnLayer-bench.txt on exit.
 
 using System;
 using System.Collections.Generic;
@@ -35,7 +36,7 @@ static class Program
         {
             if (!created) { return; }
             Application.EnableVisualStyles();
-            Application.Run(new FnLayerContext(Array.IndexOf(args, "--log") >= 0));
+            Application.Run(new FnLayerContext(Array.IndexOf(args, "--log") >= 0, Array.IndexOf(args, "--bench") >= 0));
             GC.KeepAlive(mutex);
         }
     }
@@ -105,9 +106,19 @@ class FnLayerContext : ApplicationContext
     volatile bool quit;
     volatile HashSet<string> ddcNames;   // display names that answered DDC/CI brightness; null = rescan
 
-    public FnLayerContext(bool log)
+    // hook timing (only used with --bench; the hook runs on one thread, so no lock is needed)
+    const int BenchMax = 200000;
+    readonly bool benchOn;
+    readonly long[] benchTicks;
+    int benchCount;
+    int benchDropped;
+    readonly string benchPath = Path.Combine(Path.GetTempPath(), "FnLayer-bench.txt");
+
+    public FnLayerContext(bool log, bool bench)
     {
         logging = log;
+        benchOn = bench;
+        if (bench) { benchTicks = new long[BenchMax]; }
         BuildMap();
 
         hookProc = HookCb;
@@ -147,6 +158,7 @@ class FnLayerContext : ApplicationContext
         quit = true;
         wake.Set();
         if (hook != IntPtr.Zero) { UnhookWindowsHookEx(hook); hook = IntPtr.Zero; }
+        if (benchOn) { WriteBench(); }
         if (tray != null) { tray.Visible = false; tray.Dispose(); tray = null; }
         base.ExitThreadCore();
     }
@@ -174,6 +186,8 @@ class FnLayerContext : ApplicationContext
     // ---------------- keyboard hook ----------------
     IntPtr HookCb(int nCode, IntPtr wParam, IntPtr lParam)
     {
+        long t0 = benchOn ? Stopwatch.GetTimestamp() : 0;
+        bool swallow = false;
         try
         {
             if (nCode >= 0 && enabled)
@@ -183,11 +197,60 @@ class FnLayerContext : ApplicationContext
                 int msg = wParam.ToInt32();
                 bool injected = (flags & 0x10) != 0;
                 bool up = (msg == 0x101 || msg == 0x105);
-                if (!injected && Handle(vk, up)) { return new IntPtr(1); }
+                swallow = !injected && Handle(vk, up);
             }
         }
         catch (Exception ex) { Log("hook error: " + ex.Message); }
+        // time only our own work: stop the clock before handing over to the next hook in the chain
+        if (benchOn) { RecordBench(Stopwatch.GetTimestamp() - t0); }
+        if (swallow) { return new IntPtr(1); }
         return CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
+    }
+
+    // ---------------- hook timing (--bench) ----------------
+    void RecordBench(long ticks)
+    {
+        if (benchCount < BenchMax) { benchTicks[benchCount++] = ticks; }
+        else { benchDropped++; }
+    }
+
+    void WriteBench()
+    {
+        try
+        {
+            int n = benchCount;
+            double usPerTick = 1000000.0 / Stopwatch.Frequency;
+            Process me = Process.GetCurrentProcess();
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            sb.AppendLine("Fn Layer hook timing (time spent in our own hook code per key event)");
+            sb.AppendLine("Events: " + n + (benchDropped > 0 ? "  (+" + benchDropped + " not recorded)" : ""));
+            if (n > 0)
+            {
+                long[] sorted = new long[n];
+                Array.Copy(benchTicks, sorted, n);
+                Array.Sort(sorted);
+                double sum = 0;
+                for (int i = 0; i < n; i++) { sum += sorted[i]; }
+                sb.AppendLine("Mean (us): " + (sum / n * usPerTick).ToString("F1"));
+                sb.AppendLine("Median (us): " + (Pct(sorted, 0.50) * usPerTick).ToString("F1"));
+                sb.AppendLine("95th percentile (us): " + (Pct(sorted, 0.95) * usPerTick).ToString("F1"));
+                sb.AppendLine("99th percentile (us): " + (Pct(sorted, 0.99) * usPerTick).ToString("F1"));
+                sb.AppendLine("Slowest (us): " + (sorted[n - 1] * usPerTick).ToString("F1"));
+                sb.AppendLine("Note: the slowest event is usually the first one (JIT compile); the median is the number that matters.");
+            }
+            sb.AppendLine("Peak working set (MB): " + (me.PeakWorkingSet64 / 1048576.0).ToString("F1"));
+            sb.AppendLine("Private memory (MB): " + (me.PrivateMemorySize64 / 1048576.0).ToString("F1"));
+            File.WriteAllText(benchPath, sb.ToString());
+        }
+        catch (Exception ex) { Log("bench write failed: " + ex.Message); }
+    }
+
+    static double Pct(long[] sorted, double p)
+    {
+        int i = (int)Math.Ceiling(p * sorted.Length) - 1;
+        if (i < 0) { i = 0; }
+        if (i >= sorted.Length) { i = sorted.Length - 1; }
+        return sorted[i];
     }
 
     // returns true when the key event should be swallowed
