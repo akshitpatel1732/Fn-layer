@@ -32,7 +32,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Exe = (Join-Path (Split-Path -Parent $PSScriptRoot) 'bin\FnLayer.exe'),
+    [string]$Exe = '',
     [int]$Seconds = 60,
     [switch]$Bench,
     [switch]$NoFloor,
@@ -40,6 +40,13 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Work out where this script lives. Done here, not in the param() defaults, because $PSScriptRoot is not
+# reliably filled in at that point on every launch method. Falls back to the invocation path.
+$here = $PSScriptRoot
+if ([string]::IsNullOrEmpty($here)) { $here = Split-Path -Parent $MyInvocation.MyCommand.Path }
+if ([string]::IsNullOrEmpty($here)) { $here = (Get-Location).Path }
+if ($Exe -eq '') { $Exe = Join-Path (Split-Path -Parent $here) 'bin\FnLayer.exe' }
 
 if (-not (Test-Path $Exe)) {
     Write-Host "Could not find $Exe"
